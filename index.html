@@ -72,7 +72,25 @@ h3{font-size:15px;color:var(--mute);font-weight:500;margin:18px 0 8px}
     <div class="orb" aria-hidden="true"></div>
     <div class="big">EU DO<br><span>FUTURO</span></div>
     <p class="muted">Mensagens diárias de quem você está se tornando. Pra você parar de adiar e começar a ser.</p>
-    <button class="btn" data-go="q">Encontrar meu eu do futuro</button>
+    <button class="btn" data-go="start">Encontrar meu eu do futuro</button>
+  </div>
+</section>
+
+
+<section class="scr" id="s-start">
+  <h2 style="font-size:44px">Vamos começar</h2>
+  <p class="muted">Seu eu do futuro precisa saber como chamar você.</p>
+  <form id="startForm" novalidate style="display:grid;gap:12px;margin-top:8px">
+    <label class="muted" for="fn">Seu primeiro nome</label>
+    <input class="field" id="fn" autocomplete="given-name" maxlength="30" placeholder="Ex.: Ana">
+    <label class="muted" for="fe">Seu melhor e-mail</label>
+    <input class="field" id="fe" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="voce@email.com">
+    <p class="muted" style="font-size:13px;margin:0">Usamos seu e-mail só para mandar novidades do Eu do Futuro. Você pode sair quando quiser.</p>
+    <div class="err" id="serr"></div>
+  </form>
+  <div class="nav">
+    <button class="btn" id="startBtn">Continuar</button>
+    <button class="btn ghost" data-go="welcome">Voltar</button>
   </div>
 </section>
 
@@ -87,15 +105,24 @@ h3{font-size:15px;color:var(--mute);font-weight:500;margin:18px 0 8px}
 </section>
 
 <section class="scr" id="s-install">
-  <h2 style="font-size:40px">Instale na sua tela inicial</h2>
-  <p class="muted">É assim que o seu eu do futuro consegue mandar mensagens pra você.</p>
+  <h2 style="font-size:40px" id="instTitle">Agora instale na sua tela inicial</h2>
+  <p class="muted">As perguntas e as mensagens acontecem dentro do app. Instale e abra pelo ícone novo para continuar.</p>
   <div class="chips" style="margin-top:14px">
     <button class="chip on" data-os="ios">iPhone</button>
     <button class="chip" data-os="and">Android</button>
   </div>
   <ol class="steps" id="steps"></ol>
-  <div class="nav">
-    <button class="btn" data-go="home">Continuar</button>
+  <p class="muted" style="margin-top:16px;font-size:13px">Já instalou? Feche esta página e abra o app pelo ícone <b>Eu do Futuro</b> na sua tela inicial.</p>
+</section>
+
+<section class="scr" id="s-activate">
+  <div class="hero" style="justify-content:center">
+    <div class="orb" aria-hidden="true" style="margin:0 auto 10px"></div>
+    <h2 style="font-size:44px" id="actTitle">Último passo</h2>
+    <p class="muted">Ative as mensagens para o seu eu do futuro falar com você todos os dias, nos horários que você escolheu.</p>
+    <div class="err" id="aerr"></div>
+    <button class="btn" id="actBtn">Ativar mensagens</button>
+    <button class="btn ghost" id="actSkip">Agora não</button>
   </div>
 </section>
 
@@ -126,9 +153,15 @@ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==
 const isMobile=isIOS||/android/i.test(navigator.userAgent);
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 
-let A={nome:'',anos:'5',quem:[],adia:'',horas:['8','21']};
+let A={nome:'',email:'',anos:'5',quem:[],adia:'',horas:['8','21'],done:false,emailSent:false};
 try{const s=JSON.parse(localStorage.getItem('edf-a')||'null');if(s)A=Object.assign(A,s)}catch(e){}
 const save=()=>{try{localStorage.setItem('edf-a',JSON.stringify(A))}catch(e){}};
+
+/* No iPhone o app instalado não enxerga os dados do Safari: nome e e-mail viajam no endereço (#d=...) */
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e){return null}};
+const m=location.hash.match(/^#d=([A-Za-z0-9+/=]+)/);
+if(m){const d=dec(m[1]);if(d&&d.n&&!A.nome){A.nome=String(d.n).slice(0,30);A.email=String(d.e||'').slice(0,80);save()}if(standalone)history.replaceState(null,'',location.pathname)}
 
 let MSGS=["Sou eu, seu Eu do Futuro. O próximo passo é seu."];
 const dayIdx=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
@@ -137,46 +170,86 @@ const dayIdx=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear
 const base=location.pathname.replace(/[^/]*$/,'');
 let OS=null;
 window.OneSignalDeferred=window.OneSignalDeferred||[];
+const identify=async()=>{
+  if(!OS||!A.email)return;
+  try{await OS.login(A.email.toLowerCase())}catch(e){}
+  try{if(!A.emailSent){OS.User.addEmail(A.email.toLowerCase());A.emailSent=true;save()}}catch(e){}
+  try{OS.User.addTags({nome:A.nome})}catch(e){}
+};
+const syncTags=()=>{if(!OS)return;try{const t={h1:A.horas[0]||'',h2:A.horas[1]||'',nome:A.nome,anos:A.anos};if(A.done&&OS.Notifications.permission)t.onboarding='done';OS.User.addTags(t)}catch(e){}};
 if(CFG.oneSignalAppId&&!/COLE_AQUI/.test(CFG.oneSignalAppId)){
   OneSignalDeferred.push(async OneSignal=>{
     try{
-      await OneSignal.init({appId:CFG.oneSignalAppId,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base},allowLocalhostAsSecureOrigin:true});
+      await OneSignal.init({appId:CFG.oneSignalAppId,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base},welcomeNotification:{disable:true},allowLocalhostAsSecureOrigin:true});
       OS=OneSignal;
+      await identify();
       OneSignal.Notifications.addEventListener('permissionChange',()=>{syncTags();renderPush()});
       if(OneSignal.Notifications.permission)syncTags();
       renderPush();
     }catch(e){console.warn('OneSignal',e)}
   });
 }
-const syncTags=()=>{if(!OS)return;try{OS.User.addTags({h1:A.horas[0]||'',h2:A.horas[1]||'',nome:A.nome,anos:A.anos})}catch(e){}};
 
-/* ---------- perguntas ---------- */
+/* ---------- início: nome e e-mail ---------- */
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+$('#startBtn').onclick=()=>{
+  const n=$('#fn').value.trim(),e=$('#fe').value.trim();
+  if(!n){$('#serr').textContent='Escreva seu nome.';return}
+  if(!emailOk(e)){$('#serr').textContent='Confira o seu e-mail.';return}
+  A.nome=n;A.email=e;A.emailSent=false;save();identify();
+  if(isMobile&&!standalone)history.replaceState(null,'',location.pathname+'#d='+enc({n,e}));
+  route();
+};
+$('#startForm').addEventListener('submit',ev=>{ev.preventDefault();$('#startBtn').click()});
+$('#startForm').addEventListener('keydown',ev=>{if(ev.key=='Enter'){ev.preventDefault();$('#startBtn').click()}});
+
+/* ---------- perguntas (só no app instalado) ---------- */
 const traits=['Disciplinado','Corajoso','Livre','Presente','Próspero','Saudável','Criativo','Em paz','Confiante','Focado'];
 const hrs=['7','8','12','18','21','22'];
 const Q=[
- {t:'Como você se chama?',d:'É assim que o seu eu do futuro vai chamar você.',r:()=>`<input class="field" id="f" placeholder="Seu primeiro nome" value="${esc(A.nome)}" maxlength="30" autocomplete="given-name">`,ok:()=>{A.nome=$('#f').value.trim();return A.nome?true:'Escreva seu nome.'}},
- {t:'De quanto tempo à frente vem a mensagem?',d:'Escolha de quando o seu eu do futuro vai falar com você.',r:()=>`<div class="chips">${['1','3','5','10'].map(a=>`<button class="chip ${A.anos==a?'on':''}" data-anos="${a}">${a} ${a=='1'?'ano':'anos'}</button>`).join('')}</div>`,ok:()=>true},
- {t:'Quem você está se tornando?',d:'Escolha até 3 palavras.',r:()=>`<div class="chips">${traits.map(t=>`<button class="chip ${A.quem.includes(t)?'on':''}" data-tr="${t}">${t}</button>`).join('')}</div>`,ok:()=>A.quem.length?true:'Escolha pelo menos uma palavra.'},
- {t:'O que você está adiando?',d:'Uma coisa só. A que mais pesa.',r:()=>`<input class="field" id="f" placeholder="Ex.: começar o meu projeto" value="${esc(A.adia)}" maxlength="60">`,ok:()=>{A.adia=$('#f').value.trim();return A.adia?true:'Escreva o que você está adiando.'}},
- {t:'Quando quer receber as mensagens?',d:'Escolha um ou dois horários.',r:()=>`<div class="chips">${hrs.map(h=>`<button class="chip ${A.horas.includes(h)?'on':''}" data-h="${h}">${h.padStart(2,'0')}:00</button>`).join('')}</div>`,ok:()=>A.horas.length?true:'Escolha pelo menos um horário.'}
+ {t:()=>`${esc(A.nome)}, de quanto tempo à frente vem a mensagem?`,d:'Escolha de quando o seu eu do futuro vai falar com você.',r:()=>`<div class="chips">${['1','3','5','10'].map(a=>`<button class="chip ${A.anos==a?'on':''}" data-anos="${a}">${a} ${a=='1'?'ano':'anos'}</button>`).join('')}</div>`,ok:()=>true},
+ {t:()=>'Quem você está se tornando?',d:'Escolha até 3 palavras.',r:()=>`<div class="chips">${traits.map(t=>`<button class="chip ${A.quem.includes(t)?'on':''}" data-tr="${t}">${t}</button>`).join('')}</div>`,ok:()=>A.quem.length?true:'Escolha pelo menos uma palavra.'},
+ {t:()=>'O que você está adiando?',d:'Uma coisa só. A que mais pesa.',r:()=>`<input class="field" id="f" placeholder="Ex.: começar o meu projeto" value="${esc(A.adia)}" maxlength="60">`,ok:()=>{A.adia=$('#f').value.trim();return A.adia?true:'Escreva o que você está adiando.'}},
+ {t:()=>'Quando quer receber as mensagens?',d:'Escolha um ou dois horários.',r:()=>`<div class="chips">${hrs.map(h=>`<button class="chip ${A.horas.includes(h)?'on':''}" data-h="${h}">${h.padStart(2,'0')}:00</button>`).join('')}</div>`,ok:()=>A.horas.length?true:'Escolha pelo menos um horário.'}
 ];
 let qi=0;
-const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id=='s-'+id));scrollTo(0,0);if(id=='q')renderQ();if(id=='home')renderHome();if(id=='install')renderSteps()};
-const renderQ=()=>{const q=Q[qi];$('#qbox').innerHTML=`<h2>${q.t}</h2><p class="muted">${q.d}</p>${q.r()}`;$('#prog').style.width=((qi+1)/Q.length*100)+'%';$('#err').textContent='';$('#back').textContent=qi?'Voltar':'Início';$('#next').textContent=qi==Q.length-1?'Concluir':'Continuar'};
+const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id=='s-'+id));scrollTo(0,0);
+ if(id=='q')renderQ();if(id=='home')renderHome();if(id=='install')renderSteps();
+ if(id=='start'){$('#fn').value=A.nome;$('#fe').value=A.email;$('#serr').textContent=''}
+ if(id=='activate'){$('#actTitle').textContent=`Último passo, ${A.nome}`;$('#aerr').textContent=''}};
+const answered=()=>A.quem.length&&A.adia;
+const route=()=>{
+  if(!A.nome||!emailOk(A.email))return show(A.nome||A.email?'start':'welcome');
+  if(isMobile&&!standalone)return show('install');
+  if(!answered()){qi=0;return show('q')}
+  if(!A.done)return show('activate');
+  show('home');
+};
+const renderQ=()=>{const q=Q[qi];$('#qbox').innerHTML=`<h2>${q.t()}</h2><p class="muted">${q.d}</p>${q.r()}`;$('#prog').style.width=((qi+1)/Q.length*100)+'%';$('#err').textContent='';$('#back').style.visibility=qi?'visible':'hidden';$('#next').textContent=qi==Q.length-1?'Concluir':'Continuar'};
 $('#qbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.anos)A.anos=b.dataset.anos;
  if(b.dataset.tr){const t=b.dataset.tr;A.quem=A.quem.includes(t)?A.quem.filter(x=>x!=t):A.quem.length<3?[...A.quem,t]:A.quem}
  if(b.dataset.h){const h=b.dataset.h;A.horas=A.horas.includes(h)?A.horas.filter(x=>x!=h):A.horas.length<2?[...A.horas,h].sort((a,b)=>a-b):A.horas}
  renderQ()});
 $('#qbox').addEventListener('keydown',e=>{if(e.key=='Enter')$('#next').click()});
-$('#next').onclick=()=>{const r=Q[qi].ok();if(r!==true){$('#err').textContent=r;return}save();if(qi<Q.length-1){qi++;renderQ()}else{syncTags();show(isMobile&&!standalone?'install':'home')}};
-$('#back').onclick=()=>{if(qi){qi--;renderQ()}else show('welcome')};
+$('#next').onclick=()=>{const r=Q[qi].ok();if(r!==true){$('#err').textContent=r;return}save();if(qi<Q.length-1){qi++;renderQ()}else{syncTags();route()}};
+$('#back').onclick=()=>{if(qi){qi--;renderQ()}};
+
+/* ---------- ativar mensagens ---------- */
+const finish=()=>{A.done=true;save();syncTags();show('home')};
+$('#actBtn').onclick=async()=>{
+  if(!OS){$('#aerr').textContent='Carregando… tente de novo em alguns segundos.';return}
+  try{await OS.Notifications.requestPermission()}catch(e){}
+  if(OS.Notifications.permission)finish();
+  else $('#aerr').textContent='As notificações ficaram bloqueadas. Você pode liberar nos ajustes do celular.';
+};
+$('#actSkip').onclick=()=>{A.done=true;save();show('home')};
 
 /* ---------- instalação ---------- */
-const ST={ios:['Abra este link no <b>Safari</b>','Toque em <b>Compartilhar</b> (o quadrado com a seta para cima)','Escolha <b>Adicionar à Tela de Início</b>','Abra o app pelo novo ícone e toque em <b>Ativar mensagens</b>'],
-and:['Abra este link no <b>Chrome</b>','Toque no menu <b>⋮</b> no canto de cima','Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>','Abra o app pelo ícone e toque em <b>Ativar mensagens</b>']};
+const ST={ios:['Toque em <b>Compartilhar</b> (o quadrado com a seta para cima), na barra do Safari','Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>','Feche o Safari e abra o app pelo ícone <b>Eu do Futuro</b>'],
+and:['Toque no menu <b>⋮</b> no canto de cima do Chrome','Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>','Abra o app pelo ícone <b>Eu do Futuro</b>']};
 let os=isIOS?'ios':'and';
-const renderSteps=()=>{document.querySelectorAll('[data-os]').forEach(x=>x.classList.toggle('on',x.dataset.os==os));$('#steps').innerHTML=ST[os].map((s,i)=>`<li><span class="n">${i+1}</span><span>${s}</span></li>`).join('')};
+const renderSteps=()=>{$('#instTitle').textContent=`Boa, ${A.nome}! Agora instale o app`;document.querySelectorAll('[data-os]').forEach(x=>x.classList.toggle('on',x.dataset.os==os));$('#steps').innerHTML=ST[os].map((s,i)=>`<li><span class="n">${i+1}</span><span>${s}</span></li>`).join('')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-os]');if(b){os=b.dataset.os;renderSteps()}});
 
 /* ---------- home ---------- */
@@ -192,16 +265,16 @@ const renderHome=()=>{
 const renderPush=()=>{
  const P=$('#push');if(!P)return;
  if(isIOS&&!standalone){P.className='push';P.innerHTML=`<b>Instale o app para receber as mensagens</b><span class="muted">No iPhone, as mensagens só chegam com o app na tela de início.</span><button class="btn ghost" data-go="install">Ver como instalar</button>`;return}
- if(!OS){P.className='push';P.innerHTML=/COLE_AQUI/.test(CFG.oneSignalAppId||'COLE_AQUI')?`<b>Mensagens diárias</b><span class="muted">Em breve.</span>`:`<b>Mensagens diárias</b><span class="muted">Carregando…</span>`;return}
+ if(!OS){P.className='push';P.innerHTML=`<b>Mensagens diárias</b><span class="muted">Carregando…</span>`;return}
  if(OS.Notifications.permission){P.className='push ok';P.innerHTML=`<b>Mensagens ativadas ✓</b><span class="muted">O seu eu do futuro vai falar com você nos horários abaixo.</span>`;return}
  P.className='push';P.innerHTML=`<b>Ative as mensagens</b><span class="muted">Receba uma mensagem do seu eu do futuro nos seus horários.</span><button class="btn" id="ask">Ativar mensagens</button>`;
  $('#ask').onclick=async()=>{try{await OS.Notifications.requestPermission();syncTags()}catch(e){}renderPush()};
 };
 $('#reset').onclick=()=>{qi=0;show('q')};
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go=='q')qi=0;show(g.dataset.go)});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const t=g.dataset.go;if(t=='q')qi=0;if(t=='start'&&A.nome&&emailOk(A.email))return route();show(t)});
 
 fetch('messages.json').then(r=>r.json()).then(m=>{if(Array.isArray(m)&&m.length){MSGS=m;if($('#s-home').classList.contains('on'))renderHome()}}).catch(()=>{});
-if(A.nome&&A.adia&&A.quem.length)show('home');
+if(A.nome||A.email)route();
 }
 </script>
 </body>
