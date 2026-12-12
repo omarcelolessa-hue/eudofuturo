@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eu do Futuro</title>
+<meta name="description" content="Mensagens diárias de quem você está se tornando.">
+<meta name="theme-color" content="#0c0a09">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eu do Futuro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a09;--card:#1f1a17;--line:#2e2723;--ink:#f6efe9;--mute:#a89b91;--or:#ff6a1a;--or2:#ffb27a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h2,.big{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-spacing:.5px;line-height:1.02;margin:0}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--or2);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100svh;position:relative}
+.scr{min-height:100svh;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px);display:none;flex-direction:column}
+.scr.on{display:flex}
+.btn{background:var(--or);color:#1a0a00;border:0;border-radius:14px;min-height:52px;padding:0 20px;font-weight:700;font-size:17px;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.muted{color:var(--mute);font-size:15px}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;background:radial-gradient(90% 55% at 50% 22%,#ff6a1a55,transparent 70%)}
+.hero .big{font-size:76px}.hero .big span,.top .big span{color:var(--or)}
+.orb{width:150px;height:150px;border-radius:50%;margin:20px auto auto;background:radial-gradient(circle at 35% 30%,#ffd2ad,#ff6a1a 45%,#5a1d00 80%);box-shadow:0 0 80px #ff6a1a88;animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 120px #ff6a1aaa}}
+.bar{height:4px;background:var(--line);border-radius:4px;margin-bottom:28px}
+.bar i{display:block;height:100%;background:var(--or);border-radius:4px;transition:width .3s}
+.q h2{font-size:40px;margin-bottom:8px}.q .muted{margin:0 0 20px}
+.field{width:100%;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px 16px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:99px;min-height:44px;padding:0 18px}
+.chip.on{background:var(--or);color:#1a0a00;border-color:var(--or);font-weight:700}
+.nav{margin-top:auto;display:grid;gap:10px;padding-top:24px}
+.err{color:var(--or2);font-size:14px;min-height:20px;margin-top:8px}
+.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.steps .n{width:36px;height:36px;border-radius:50%;background:var(--or);color:#1a0a00;display:grid;place-items:center;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.top .big{font-size:28px}
+.icon{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+.msg{position:relative;border-radius:22px;padding:22px;background:linear-gradient(160deg,#3a1a08,#1f1a17 60%);border:1px solid #5a2e14;overflow:hidden}
+.msg::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:#ff6a1a33;filter:blur(20px)}
+.msg small{color:var(--or2);font-size:13px}
+.msg p{font-family:"Bebas Neue",Impact,sans-serif;font-size:30px;line-height:1.08;margin:10px 0 14px;position:relative;z-index:1}
+.msg .sig{color:var(--mute);font-size:14px}
+.push{margin:14px 0;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:10px}
+.push b{font-size:16px}
+.push.ok{border-color:#3d5a2a}
+h3{font-size:15px;color:var(--mute);font-weight:500;margin:18px 0 8px}
+.sched{display:flex;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+</head>
+<body>
+<main class="app">
+
+<section class="scr on" id="s-welcome">
+  <div class="hero">
+    <div class="orb" aria-hidden="true"></div>
+    <div class="big">EU DO<br><span>FUTURO</span></div>
+    <p class="muted">Mensagens diárias de quem você está se tornando. Pra você parar de adiar e começar a ser.</p>
+    <button class="btn" data-go="q">Encontrar meu eu do futuro</button>
+  </div>
+</section>
+
+<section class="scr" id="s-q">
+  <div class="bar"><i id="prog" style="width:20%"></i></div>
+  <div class="q" id="qbox"></div>
+  <div class="err" id="err"></div>
+  <div class="nav">
+    <button class="btn" id="next">Continuar</button>
+    <button class="btn ghost" id="back">Voltar</button>
+  </div>
+</section>
+
+<section class="scr" id="s-install">
+  <h2 style="font-size:40px">Instale na sua tela inicial</h2>
+  <p class="muted">É assim que o seu eu do futuro consegue mandar mensagens pra você.</p>
+  <div class="chips" style="margin-top:14px">
+    <button class="chip on" data-os="ios">iPhone</button>
+    <button class="chip" data-os="and">Android</button>
+  </div>
+  <ol class="steps" id="steps"></ol>
+  <div class="nav">
+    <button class="btn" data-go="home">Continuar</button>
+  </div>
+</section>
+
+<section class="scr" id="s-home">
+  <div class="top">
+    <div class="big">EU DO <span>FUTURO</span></div>
+    <button class="icon" id="reset" aria-label="Refazer perguntas" title="Refazer perguntas">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+  </div>
+  <article class="msg">
+    <small id="when">Mensagem de hoje</small>
+    <p id="today"></p>
+    <div class="sig" id="sig"></div>
+  </article>
+  <div class="push" id="push"></div>
+  <h3>Seus horários</h3>
+  <div class="sched" id="sched"></div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=window.EDF_CONFIG||{};
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isMobile=isIOS||/android/i.test(navigator.userAgent);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+
+let A={nome:'',anos:'5',quem:[],adia:'',horas:['8','21']};
+try{const s=JSON.parse(localStorage.getItem('edf-a')||'null');if(s)A=Object.assign(A,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('edf-a',JSON.stringify(A))}catch(e){}};
+
+let MSGS=["Sou eu, seu Eu do Futuro. O próximo passo é seu."];
+const dayIdx=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
+
+/* ---------- OneSignal ---------- */
+const base=location.pathname.replace(/[^/]*$/,'');
+let OS=null;
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+if(CFG.oneSignalAppId&&!/COLE_AQUI/.test(CFG.oneSignalAppId)){
+  OneSignalDeferred.push(async OneSignal=>{
+    try{
+      await OneSignal.init({appId:CFG.oneSignalAppId,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base},allowLocalhostAsSecureOrigin:true});
+      OS=OneSignal;
+      OneSignal.Notifications.addEventListener('permissionChange',()=>{syncTags();renderPush()});
+      if(OneSignal.Notifications.permission)syncTags();
+      renderPush();
+    }catch(e){console.warn('OneSignal',e)}
+  });
+}
+const syncTags=()=>{if(!OS)return;try{OS.User.addTags({h1:A.horas[0]||'',h2:A.horas[1]||'',nome:A.nome,anos:A.anos})}catch(e){}};
+
+/* ---------- perguntas ---------- */
+const traits=['Disciplinado','Corajoso','Livre','Presente','Próspero','Saudável','Criativo','Em paz','Confiante','Focado'];
+const hrs=['7','8','12','18','21','22'];
+const Q=[
+ {t:'Como você se chama?',d:'É assim que o seu eu do futuro vai chamar você.',r:()=>`<input class="field" id="f" placeholder="Seu primeiro nome" value="${esc(A.nome)}" maxlength="30" autocomplete="given-name">`,ok:()=>{A.nome=$('#f').value.trim();return A.nome?true:'Escreva seu nome.'}},
+ {t:'De quanto tempo à frente vem a mensagem?',d:'Escolha de quando o seu eu do futuro vai falar com você.',r:()=>`<div class="chips">${['1','3','5','10'].map(a=>`<button class="chip ${A.anos==a?'on':''}" data-anos="${a}">${a} ${a=='1'?'ano':'anos'}</button>`).join('')}</div>`,ok:()=>true},
+ {t:'Quem você está se tornando?',d:'Escolha até 3 palavras.',r:()=>`<div class="chips">${traits.map(t=>`<button class="chip ${A.quem.includes(t)?'on':''}" data-tr="${t}">${t}</button>`).join('')}</div>`,ok:()=>A.quem.length?true:'Escolha pelo menos uma palavra.'},
+ {t:'O que você está adiando?',d:'Uma coisa só. A que mais pesa.',r:()=>`<input class="field" id="f" placeholder="Ex.: começar o meu projeto" value="${esc(A.adia)}" maxlength="60">`,ok:()=>{A.adia=$('#f').value.trim();return A.adia?true:'Escreva o que você está adiando.'}},
+ {t:'Quando quer receber as mensagens?',d:'Escolha um ou dois horários.',r:()=>`<div class="chips">${hrs.map(h=>`<button class="chip ${A.horas.includes(h)?'on':''}" data-h="${h}">${h.padStart(2,'0')}:00</button>`).join('')}</div>`,ok:()=>A.horas.length?true:'Escolha pelo menos um horário.'}
+];
+let qi=0;
+const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id=='s-'+id));scrollTo(0,0);if(id=='q')renderQ();if(id=='home')renderHome();if(id=='install')renderSteps()};
+const renderQ=()=>{const q=Q[qi];$('#qbox').innerHTML=`<h2>${q.t}</h2><p class="muted">${q.d}</p>${q.r()}`;$('#prog').style.width=((qi+1)/Q.length*100)+'%';$('#err').textContent='';$('#back').textContent=qi?'Voltar':'Início';$('#next').textContent=qi==Q.length-1?'Concluir':'Continuar'};
+$('#qbox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.anos)A.anos=b.dataset.anos;
+ if(b.dataset.tr){const t=b.dataset.tr;A.quem=A.quem.includes(t)?A.quem.filter(x=>x!=t):A.quem.length<3?[...A.quem,t]:A.quem}
+ if(b.dataset.h){const h=b.dataset.h;A.horas=A.horas.includes(h)?A.horas.filter(x=>x!=h):A.horas.length<2?[...A.horas,h].sort((a,b)=>a-b):A.horas}
+ renderQ()});
+$('#qbox').addEventListener('keydown',e=>{if(e.key=='Enter')$('#next').click()});
+$('#next').onclick=()=>{const r=Q[qi].ok();if(r!==true){$('#err').textContent=r;return}save();if(qi<Q.length-1){qi++;renderQ()}else{syncTags();show(isMobile&&!standalone?'install':'home')}};
+$('#back').onclick=()=>{if(qi){qi--;renderQ()}else show('welcome')};
+
+/* ---------- instalação ---------- */
+const ST={ios:['Abra este link no <b>Safari</b>','Toque em <b>Compartilhar</b> (o quadrado com a seta para cima)','Escolha <b>Adicionar à Tela de Início</b>','Abra o app pelo novo ícone e toque em <b>Ativar mensagens</b>'],
+and:['Abra este link no <b>Chrome</b>','Toque no menu <b>⋮</b> no canto de cima','Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>','Abra o app pelo ícone e toque em <b>Ativar mensagens</b>']};
+let os=isIOS?'ios':'and';
+const renderSteps=()=>{document.querySelectorAll('[data-os]').forEach(x=>x.classList.toggle('on',x.dataset.os==os));$('#steps').innerHTML=ST[os].map((s,i)=>`<li><span class="n">${i+1}</span><span>${s}</span></li>`).join('')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-os]');if(b){os=b.dataset.os;renderSteps()}});
+
+/* ---------- home ---------- */
+const anos=()=>A.anos=='1'?'1 ano':A.anos+' anos';
+const renderHome=()=>{
+ const d=new Date();
+ $('#when').textContent='Mensagem de hoje · '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
+ $('#today').textContent=MSGS[dayIdx()%MSGS.length];
+ $('#sig').textContent=`— ${A.nome||'Você'}, daqui a ${anos()}`;
+ $('#sched').innerHTML=A.horas.map(h=>`<span class="chip on" style="display:inline-grid;place-items:center">${h.padStart(2,'0')}:00</span>`).join('');
+ renderPush();
+};
+const renderPush=()=>{
+ const P=$('#push');if(!P)return;
+ if(isIOS&&!standalone){P.className='push';P.innerHTML=`<b>Instale o app para receber as mensagens</b><span class="muted">No iPhone, as mensagens só chegam com o app na tela de início.</span><button class="btn ghost" data-go="install">Ver como instalar</button>`;return}
+ if(!OS){P.className='push';P.innerHTML=/COLE_AQUI/.test(CFG.oneSignalAppId||'COLE_AQUI')?`<b>Mensagens diárias</b><span class="muted">Em breve.</span>`:`<b>Mensagens diárias</b><span class="muted">Carregando…</span>`;return}
+ if(OS.Notifications.permission){P.className='push ok';P.innerHTML=`<b>Mensagens ativadas ✓</b><span class="muted">O seu eu do futuro vai falar com você nos horários abaixo.</span>`;return}
+ P.className='push';P.innerHTML=`<b>Ative as mensagens</b><span class="muted">Receba uma mensagem do seu eu do futuro nos seus horários.</span><button class="btn" id="ask">Ativar mensagens</button>`;
+ $('#ask').onclick=async()=>{try{await OS.Notifications.requestPermission();syncTags()}catch(e){}renderPush()};
+};
+$('#reset').onclick=()=>{qi=0;show('q')};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go=='q')qi=0;show(g.dataset.go)});
+
+fetch('messages.json').then(r=>r.json()).then(m=>{if(Array.isArray(m)&&m.length){MSGS=m;if($('#s-home').classList.contains('on'))renderHome()}}).catch(()=>{});
+if(A.nome&&A.adia&&A.quem.length)show('home');
+}
+</script>
+</body>
+</html>
