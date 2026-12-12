@@ -47,7 +47,8 @@ button,input{font:inherit}button{cursor:pointer}
 .steps li{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .steps .n{width:36px;height:36px;border-radius:50%;background:var(--or);color:#1a0a00;display:grid;place-items:center;font-weight:700}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-.top .big{font-size:28px}
+.top .big{font-size:22px}
+.greet{margin:6px 0 18px}.greet small{display:block;color:var(--or2);font-size:17px;margin-bottom:4px}.greet h2{font-size:46px}
 .icon{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
 .msg{position:relative;border-radius:22px;padding:22px;background:linear-gradient(160deg,#3a1a08,#1f1a17 60%);border:1px solid #5a2e14;overflow:hidden}
 .msg::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:#ff6a1a33;filter:blur(20px)}
@@ -133,6 +134,7 @@ h3{font-size:15px;color:var(--mute);font-weight:500;margin:18px 0 8px}
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
     </button>
   </div>
+  <div class="greet"><small id="hi">Oi.</small><h2 id="who">Sou você, do futuro.</h2></div>
   <article class="msg">
     <small id="when">Mensagem de hoje</small>
     <p id="today"></p>
@@ -166,6 +168,9 @@ if(m){const d=dec(m[1]);if(d&&d.n&&!A.nome){A.nome=String(d.n).slice(0,30);A.uid
 
 let MSGS=["Sou eu, seu Eu do Futuro. O próximo passo é seu."];
 const dayIdx=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
+const WELCOME='Hoje você fez o que muita gente só promete: deu o primeiro passo. Eu existo por causa de dias como este. A partir de agora, eu vou falar com você todos os dias. Continue.';
+let showWelcome=/[?&]m=welcome/.test(location.search);
+if(location.search&&!/[?&]d=/.test(location.search)||standalone&&location.search)history.replaceState(null,'',location.pathname);
 
 /* ---------- OneSignal ---------- */
 const base=location.pathname.replace(/[^/]*$/,'');
@@ -185,6 +190,7 @@ if(CFG.oneSignalAppId&&!/COLE_AQUI/.test(CFG.oneSignalAppId)){
       OS=OneSignal;
       await identify();
       OneSignal.Notifications.addEventListener('permissionChange',()=>{syncTags();renderPush()});
+      OneSignal.Notifications.addEventListener('click',e=>{try{const u=(e.result&&e.result.url)||(e.notification&&e.notification.launchURL)||'';showWelcome=/m=welcome/.test(u);if(A.done)show('home')}catch(x){}});
       if(OneSignal.Notifications.permission)syncTags();
       renderPush();
     }catch(e){console.warn('OneSignal',e)}
@@ -263,9 +269,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-os]');if(b
 const anos=()=>A.anos=='1'?'1 ano':A.anos+' anos';
 const renderHome=()=>{
  const d=new Date();
- $('#when').textContent='Mensagem de hoje · '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
- $('#today').textContent=MSGS[dayIdx()%MSGS.length];
- $('#sig').textContent=`— ${A.nome||'Você'}, daqui a ${anos()}`;
+ $('#hi').textContent=`Oi, ${A.nome||'você'}.`;
+ $('#who').textContent=`Sou você, daqui a ${anos()}.`;
+ $('#when').textContent=showWelcome?'Sua primeira mensagem':'Mensagem de hoje · '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
+ $('#today').textContent=showWelcome?WELCOME:MSGS[dayIdx()%MSGS.length];
+ $('#sig').textContent=`— ${A.nome||'Você'} do futuro`;
  $('#sched').innerHTML=A.horas.map(h=>`<span class="chip on" style="display:inline-grid;place-items:center">${h.padStart(2,'0')}:00</span>`).join('');
  renderPush();
 };
