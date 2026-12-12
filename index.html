@@ -182,7 +182,7 @@ const identify=async()=>{
   try{if(A.email&&!A.emailSent){OS.User.addEmail(A.email.toLowerCase());A.emailSent=true;save()}}catch(e){}
   try{OS.User.addTags({nome:A.nome})}catch(e){}
 };
-const syncTags=()=>{if(!OS)return;try{const t={h1:A.horas[0]||'',h2:A.horas[1]||'',nome:A.nome,anos:A.anos};if(A.done&&OS.Notifications.permission)t.onboarding='done';OS.User.addTags(t)}catch(e){}};
+const syncTags=()=>{if(!OS)return;try{const t={h1:A.horas[0]||'',h2:A.horas[1]||'',nome:A.nome,anos:A.anos};if(answered()&&OS.Notifications.permission&&OS.User.PushSubscription.optedIn)t.onboarding='done';OS.User.addTags(t)}catch(e){}};
 if(CFG.oneSignalAppId&&!/COLE_AQUI/.test(CFG.oneSignalAppId)){
   OneSignalDeferred.push(async OneSignal=>{
     try{
@@ -190,6 +190,7 @@ if(CFG.oneSignalAppId&&!/COLE_AQUI/.test(CFG.oneSignalAppId)){
       OS=OneSignal;
       await identify();
       OneSignal.Notifications.addEventListener('permissionChange',()=>{syncTags();renderPush()});
+      OneSignal.User.PushSubscription.addEventListener('change',()=>{syncTags();renderPush()});
       OneSignal.Notifications.addEventListener('click',e=>{try{const u=(e.result&&e.result.url)||(e.notification&&e.notification.launchURL)||'';showWelcome=/m=welcome/.test(u);if(A.done)show('home')}catch(x){}});
       if(OneSignal.Notifications.permission)syncTags();
       renderPush();
@@ -250,11 +251,19 @@ $('#back').onclick=()=>{if(qi){qi--;renderQ()}};
 
 /* ---------- ativar mensagens ---------- */
 const finish=()=>{A.done=true;save();syncTags();show('home')};
+const activate=async()=>{
+  try{await OS.Notifications.requestPermission()}catch(e){}
+  try{if(OS.Notifications.permission&&!OS.User.PushSubscription.optedIn)await OS.User.PushSubscription.optIn()}catch(e){}
+  for(let i=0;i<12&&OS.Notifications.permission&&!OS.User.PushSubscription.id;i++)await new Promise(r=>setTimeout(r,500));
+  return OS.Notifications.permission;
+};
 $('#actBtn').onclick=async()=>{
   if(!OS){$('#aerr').textContent='Carregando… tente de novo em alguns segundos.';return}
-  try{await OS.Notifications.requestPermission()}catch(e){}
-  if(OS.Notifications.permission)finish();
-  else $('#aerr').textContent='As notificações ficaram bloqueadas. Você pode liberar nos ajustes do celular.';
+  $('#actBtn').disabled=true;$('#actBtn').textContent='Ativando…';
+  const ok=await activate();
+  $('#actBtn').disabled=false;$('#actBtn').textContent='Ativar mensagens';
+  if(ok){finish();setTimeout(syncTags,3000)}
+  else $('#aerr').textContent='As notificações ficaram bloqueadas. Você pode liberar em Ajustes > Notificações > Eu do Futuro.';
 };
 $('#actSkip').onclick=()=>{A.done=true;save();show('home')};
 
@@ -281,9 +290,9 @@ const renderPush=()=>{
  const P=$('#push');if(!P)return;
  if(isIOS&&!standalone){P.className='push';P.innerHTML=`<b>Instale o app para receber as mensagens</b><span class="muted">No iPhone, as mensagens só chegam com o app na tela de início.</span><button class="btn ghost" data-go="install">Ver como instalar</button>`;return}
  if(!OS){P.className='push';P.innerHTML=`<b>Mensagens diárias</b><span class="muted">Carregando…</span>`;return}
- if(OS.Notifications.permission){P.className='push ok';P.innerHTML=`<b>Mensagens ativadas ✓</b><span class="muted">O seu eu do futuro vai falar com você nos horários abaixo.</span>`;return}
+ if(OS.Notifications.permission&&OS.User.PushSubscription.optedIn){P.className='push ok';P.innerHTML=`<b>Mensagens ativadas ✓</b><span class="muted">O seu eu do futuro vai falar com você nos horários abaixo.</span>`;return}
  P.className='push';P.innerHTML=`<b>Ative as mensagens</b><span class="muted">Receba uma mensagem do seu eu do futuro nos seus horários.</span><button class="btn" id="ask">Ativar mensagens</button>`;
- $('#ask').onclick=async()=>{try{await OS.Notifications.requestPermission();syncTags()}catch(e){}renderPush()};
+ $('#ask').onclick=async()=>{await activate();syncTags();renderPush()};
 };
 $('#reset').onclick=()=>{qi=0;show('q')};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const t=g.dataset.go;if(t=='q')qi=0;if(t=='start'&&A.nome&&(emailOk(A.email)||A.hasEmail))return route();show(t)});
