@@ -6,7 +6,7 @@
 <title>Eu do Futuro</title>
 <meta name="description" content="Mensagens diárias de quem você está se tornando.">
 <meta name="theme-color" content="#0c0a09">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=3">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -153,15 +153,16 @@ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==
 const isMobile=isIOS||/android/i.test(navigator.userAgent);
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 
-let A={nome:'',email:'',anos:'5',quem:[],adia:'',horas:['8','21'],done:false,emailSent:false};
+let A={nome:'',email:'',uid:'',hasEmail:false,anos:'5',quem:[],adia:'',horas:['8','21'],done:false,emailSent:false};
 try{const s=JSON.parse(localStorage.getItem('edf-a')||'null');if(s)A=Object.assign(A,s)}catch(e){}
 const save=()=>{try{localStorage.setItem('edf-a',JSON.stringify(A))}catch(e){}};
 
 /* No iPhone o app instalado não enxerga os dados do Safari: nome e e-mail viajam no endereço (#d=...) */
-const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-const dec=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e){return null}};
-const m=location.hash.match(/^#d=([A-Za-z0-9+/=]+)/);
-if(m){const d=dec(m[1]);if(d&&d.n&&!A.nome){A.nome=String(d.n).slice(0,30);A.email=String(d.e||'').slice(0,80);save()}if(standalone)history.replaceState(null,'',location.pathname)}
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=t=>{try{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return JSON.parse(decodeURIComponent(escape(atob(t))))}catch(e){return null}};
+const newId=()=>{try{return crypto.randomUUID()}catch(e){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
+const m=(location.search+location.hash).match(/[?#&]d=([A-Za-z0-9_-]+)/);
+if(m){const d=dec(m[1]);if(d&&d.n&&!A.nome){A.nome=String(d.n).slice(0,30);A.uid=String(d.u||'').slice(0,40);A.hasEmail=true;save()}if(standalone)history.replaceState(null,'',location.pathname)}
 
 let MSGS=["Sou eu, seu Eu do Futuro. O próximo passo é seu."];
 const dayIdx=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
@@ -171,9 +172,9 @@ const base=location.pathname.replace(/[^/]*$/,'');
 let OS=null;
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 const identify=async()=>{
-  if(!OS||!A.email)return;
-  try{await OS.login(A.email.toLowerCase())}catch(e){}
-  try{if(!A.emailSent){OS.User.addEmail(A.email.toLowerCase());A.emailSent=true;save()}}catch(e){}
+  if(!OS||!A.uid)return;
+  try{await OS.login(A.uid)}catch(e){}
+  try{if(A.email&&!A.emailSent){OS.User.addEmail(A.email.toLowerCase());A.emailSent=true;save()}}catch(e){}
   try{OS.User.addTags({nome:A.nome})}catch(e){}
 };
 const syncTags=()=>{if(!OS)return;try{const t={h1:A.horas[0]||'',h2:A.horas[1]||'',nome:A.nome,anos:A.anos};if(A.done&&OS.Notifications.permission)t.onboarding='done';OS.User.addTags(t)}catch(e){}};
@@ -196,9 +197,15 @@ $('#startBtn').onclick=()=>{
   const n=$('#fn').value.trim(),e=$('#fe').value.trim();
   if(!n){$('#serr').textContent='Escreva seu nome.';return}
   if(!emailOk(e)){$('#serr').textContent='Confira o seu e-mail.';return}
-  A.nome=n;A.email=e;A.emailSent=false;save();identify();
-  if(isMobile&&!standalone)history.replaceState(null,'',location.pathname+'#d='+enc({n,e}));
-  route();
+  if(!A.uid)A.uid=newId();
+  A.nome=n;A.email=e;A.hasEmail=true;A.emailSent=false;save();
+  if(isMobile&&!standalone){
+    /* recarrega a página já com nome e id no endereço: é esse endereço que o iPhone salva na tela de início */
+    const go=()=>location.replace(location.pathname+'?d='+enc({n,u:A.uid}));
+    if(OS)identify().finally(go);else go();
+    return;
+  }
+  identify();route();
 };
 $('#startForm').addEventListener('submit',ev=>{ev.preventDefault();$('#startBtn').click()});
 $('#startForm').addEventListener('keydown',ev=>{if(ev.key=='Enter'){ev.preventDefault();$('#startBtn').click()}});
@@ -219,7 +226,7 @@ const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle(
  if(id=='activate'){$('#actTitle').textContent=`Último passo, ${A.nome}`;$('#aerr').textContent=''}};
 const answered=()=>A.quem.length&&A.adia;
 const route=()=>{
-  if(!A.nome||!emailOk(A.email))return show(A.nome||A.email?'start':'welcome');
+  if(!A.nome||!(emailOk(A.email)||A.hasEmail))return show(A.nome||A.email?'start':'welcome');
   if(isMobile&&!standalone)return show('install');
   if(!answered()){qi=0;return show('q')}
   if(!A.done)return show('activate');
@@ -271,7 +278,7 @@ const renderPush=()=>{
  $('#ask').onclick=async()=>{try{await OS.Notifications.requestPermission();syncTags()}catch(e){}renderPush()};
 };
 $('#reset').onclick=()=>{qi=0;show('q')};
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const t=g.dataset.go;if(t=='q')qi=0;if(t=='start'&&A.nome&&emailOk(A.email))return route();show(t)});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const t=g.dataset.go;if(t=='q')qi=0;if(t=='start'&&A.nome&&(emailOk(A.email)||A.hasEmail))return route();show(t)});
 
 fetch('messages.json').then(r=>r.json()).then(m=>{if(Array.isArray(m)&&m.length){MSGS=m;if($('#s-home').classList.contains('on'))renderHome()}}).catch(()=>{});
 if(A.nome||A.email)route();
