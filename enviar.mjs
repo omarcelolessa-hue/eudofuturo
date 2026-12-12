@@ -21,7 +21,7 @@ const body = {
   contents: { en: texto, pt: texto },
   ...(SITE_URL ? { url: SITE_URL } : {}),
   ...(TESTE
-    ? { included_segments: ["Total Subscriptions"] }
+    ? { included_segments: ["Total Users"] }
     : { filters: [
         { field: "tag", key: "h1", relation: "=", value: hora },
         { operator: "OR" },
