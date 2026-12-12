@@ -1,0 +1,25 @@
+name: Mensagens do Eu do Futuro
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Enviar agora para todos os inscritos? (sim/nao)"
+        default: "sim"
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: mkdir -p scripts && cp enviar.mjs scripts/ && node scripts/enviar.mjs
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          TESTE: ${{ github.event.inputs.teste }}
